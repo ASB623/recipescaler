@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mise en Place — Recipe Scaler</title>
+<style>
+  :root{
+    --paper:#F4F5F2; --ink:#1B1E1A; --sub:#6C716A; --line:#E1E3DD;
+    --surface:#fff; --pine:#2F5D50; --pineSoft:#EAF1EE; --amber:#D9902F; --amberSoft:#FBEFD9;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);padding:28px 16px 48px}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em}
+  .tag{color:var(--sub);font-size:14px}
+  .head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  .scale{padding:18px;margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .lbl{color:var(--sub);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+  .mult{margin-left:auto;font-family:var(--mono);font-size:15px;background:var(--pineSoft);color:var(--pine);padding:6px 12px;border-radius:999px;font-weight:700}
+  .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .stepper.on{border-color:var(--pine)}
+  .stepper button{border:none;background:transparent;cursor:pointer;font-size:18px;width:30px;height:34px;color:var(--sub)}
+  .stepper input{width:40px;text-align:center;border:none;outline:none;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--ink);background:transparent}
+  .stepper.on input{color:var(--pine)}
+  .tbl{margin-top:16px;overflow:hidden}
+  .grid{display:grid;grid-template-columns:84px 92px 1fr 96px 30px;gap:8px;align-items:center}
+  .thead{padding:12px 16px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub)}
+  .row{padding:8px 16px;border-bottom:1px solid var(--paper)}
+  input.f,select.f{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:14px;color:var(--ink);outline:none;background:#fff;font-family:var(--sans)}
+  input.f.num{font-family:var(--mono)}
+  select.f{padding:7px 4px}
+  .scaled{text-align:right;font-family:var(--mono);font-weight:700;font-size:16px;color:var(--pine)}
+  .scaled.bad{color:var(--line)}
+  .rm{border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:18px;line-height:1}
+  .actions{padding:12px;display:flex;gap:10px}
+  .btn{border:none;background:var(--pine);color:#fff;border-radius:9px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .ghost{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .note{margin-top:12px;background:var(--amberSoft);border:1px solid #d9902f33;color:#7a531a;border-radius:12px;padding:10px 14px;font-size:13.5px}
+  .paste{margin-top:12px;padding:14px}
+  .paste textarea{width:100%;font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical;color:var(--ink)}
+  .conv{margin-top:16px;padding:18px}
+  .conv h2{margin:0;font-size:16px;font-weight:700}
+  .seg{margin-left:auto;display:flex;background:var(--paper);border-radius:999px;padding:3px}
+  .seg button{border:none;cursor:pointer;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600;background:transparent;color:var(--sub)}
+  .seg button.active{background:var(--pine);color:#fff}
+  .convrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .convrow input{width:80px;font-size:16px}
+  .convrow select{width:84px}
+  .arrow{color:var(--sub);font-size:20px}
+  .out{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--pine);min-width:70px}
+  .foot{color:var(--sub);font-size:12px;text-align:center;margin-top:28px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Mise&nbsp;en&nbsp;Place</h1>
+    <span class="tag">recipe scaler &amp; kitchen converter</span>
+  </div>
+
+  <div class="card scale">
+    <span class="lbl">Scale from</span>
+    <div class="stepper" id="fromStep">
+      <button data-d="-1">−</button><input id="from" value="4"><button data-d="1">+</button>
+    </div>
+    <span style="color:var(--sub)">to</span>
+    <div class="stepper on" id="toStep">
+      <button data-d="-1">−</button><input id="to" value="6"><button data-d="1">+</button>
+    </div>
+    <span class="lbl" style="text-transform:none">servings</span>
+    <div class="mult" id="mult">×1.5</div>
+  </div>
+
+  <div class="card tbl">
+    <div class="grid thead">
+      <span>Amount</span><span>Unit</span><span>Ingredient</span><span style="text-align:right">Scaled</span><span></span>
+    </div>
+    <div id="rows"></div>
+    <div class="actions">
+      <button class="btn" id="add">+ Add ingredient</button>
+      <button class="ghost" id="togglePaste">Paste a recipe</button>
+    </div>
+  </div>
+
+  <div class="note hide" id="eggNote"></div>
+
+  <div class="card paste hide" id="pasteBox">
+    <textarea id="pasteArea" rows="6" placeholder="Paste each ingredient on its own line, e.g.&#10;2 cups flour&#10;1 tsp salt&#10;3 eggs"></textarea>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <button class="btn" id="doParse">Parse into rows</button>
+      <button class="ghost" id="cancelPaste">Cancel</button>
+    </div>
+  </div>
+
+  <div class="card conv">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <h2>Quick converter</h2>
+      <div class="seg" id="seg">
+        <button data-cat="volume" class="active">volume</button>
+        <button data-cat="weight">weight</button>
+      </div>
+    </div>
+    <div class="convrow">
+      <input class="f num" id="cval" value="1">
+      <select class="f" id="cfrom"></select>
+      <span class="arrow">→</span>
+      <div class="out" id="cout">—</div>
+      <select class="f" id="cto"></select>
+    </div>
+  </div>
+
+  <p class="foot">Volume ↔ weight conversions depend on the ingredient, so those are kept separate on purpose.</p>
+</div>
+
+<script>
+/* ---------- units ---------- */
+const VOLUME={tsp:4.92892,tbsp:14.7868,cup:236.588,"fl oz":29.5735,ml:1,l:1000};
+const WEIGHT={oz:28.3495,lb:453.592,g:1,kg:1000};
+const FRACTIONAL=new Set(["tsp","tbsp","cup","","piece"]);
+const ALL_UNITS=["","tsp","tbsp","cup","fl oz","ml","l","oz","lb","g","kg","piece"];
+
+/* ---------- fraction formatting ---------- */
+const GLYPH=[[0,""],[1/8,"⅛"],[1/4,"¼"],[1/3,"⅓"],[3/8,"⅜"],[1/2,"½"],[5/8,"⅝"],[2/3,"⅔"],[3/4,"¾"],[7/8,"⅞"],[1,""]];
+function toNiceFraction(n){
+  if(!isFinite(n))return"—";
+  const whole=Math.floor(n),frac=n-whole;
+  let best=GLYPH[0],bestD=Infinity;
+  for(const g of GLYPH){const d=Math.abs(frac-g[0]);if(d<bestD){bestD=d;best=g;}}
+  let w=whole,glyph=best[1];
+  if(best[0]===1)w+=1;
+  if(w===0&&glyph==="")return"0";
+  if(glyph==="")return String(w);
+  return w===0?glyph:w+" "+glyph;
+}
+function fmtDecimal(n){
+  if(!isFinite(n))return"—";
+  if(n>=100)return String(Math.round(n));
+  if(n>=10)return(Math.round(n*10)/10).toString();
+  return(Math.round(n*100)/100).toString();
+}
+function formatQty(n,unit){if(n===0)return"0";return FRACTIONAL.has(unit)?toNiceFraction(n):fmtDecimal(n);}
+
+/* ---------- parse typed quantity ---------- */
+const UFRAC={"½":.5,"⅓":1/3,"⅔":2/3,"¼":.25,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
+function parseQty(raw){
+  if(raw==null)return NaN;
+  let s=String(raw).trim();if(!s)return NaN;
+  for(const k in UFRAC){if(s.includes(k))s=s.replace(k," "+UFRAC[k]+" ");}
+  s=s.trim();
+  let m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+ +m[2]/+m[3];
+  m=s.match(/^(\d+)\/(\d+)$/);if(m)return +m[1]/+m[2];
+  const parts=s.split(/\s+/).map(Number);
+  if(parts.every(x=>!isNaN(x)))return parts.reduce((a,b)=>a+b,0);
+  return parseFloat(s);
+}
+
+/* ---------- parse pasted line ---------- */
+const UNIT_ALIAS={teaspoon:"tsp",teaspoons:"tsp",tsp:"tsp",tablespoon:"tbsp",tablespoons:"tbsp",tbsp:"tbsp",tbs:"tbsp",cup:"cup",cups:"cup",gram:"g",grams:"g",g:"g",kg:"kg",ml:"ml",l:"l",oz:"oz",ounce:"oz",ounces:"oz",lb:"lb",lbs:"lb",pound:"lb",pounds:"lb"};
+function parseLine(line){
+  const t=line.trim();if(!t)return null;
+  const m=t.match(/^([\d.\/\s½⅓⅔¼¾⅛⅜⅝⅞]+)?\s*([a-zA-Z]+)?\s*(.*)$/);
+  if(!m)return{qty:"",unit:"",name:t};
+  let qty=(m[1]||"").trim(),word=(m[2]||"").trim().toLowerCase(),rest=(m[3]||"").trim(),unit="";
+  if(word&&UNIT_ALIAS[word])unit=UNIT_ALIAS[word];
+  else if(word)rest=(word+" "+rest).trim();
+  return{qty,unit,name:rest};
+}
+
+/* ---------- state ---------- */
+let rows=[
+  {qty:"2",unit:"cup",name:"all-purpose flour"},
+  {qty:"1",unit:"tsp",name:"baking soda"},
+  {qty:"2",unit:"",name:"eggs"},
+  {qty:"0.75",unit:"cup",name:"sugar"},
+];
+const rowsEl=document.getElementById("rows");
+
+function multiplier(){
+  const f=parseFloat(document.getElementById("from").value);
+  const t=parseFloat(document.getElementById("to").value);
+  if(!f||!t)return 1;return t/f;
+}
+
+function buildRow(data){
+  const wrap=document.createElement("div");
+  wrap.className="grid row";
+  const qty=document.createElement("input");qty.className="f num";qty.value=data.qty;qty.placeholder="1½";
+  const unit=document.createElement("select");unit.className="f";
+  ALL_UNITS.forEach(u=>{const o=document.createElement("option");o.value=u;o.textContent=u===""?"—":u;if(u===data.unit)o.selected=true;unit.appendChild(o);});
+  const name=document.createElement("input");name.className="f";name.value=data.name;name.placeholder="ingredient";
+  const scaled=document.createElement("span");scaled.className="scaled";
+  const rm=document.createElement("button");rm.className="rm";rm.textContent="×";rm.title="Remove";
+  wrap.append(qty,unit,name,scaled,rm);
+  data._el={wrap,qty,unit,name,scaled};
+  function recalc(){
+    data.qty=qty.value;data.unit=unit.value;data.name=name.value;
+    const q=parseQty(qty.value)*multiplier();
+    if(isNaN(q)){scaled.textContent="—";scaled.classList.add("bad");}
+    else{scaled.textContent=formatQty(q,unit.value);scaled.classList.remove("bad");}
+    updateEggNote();
+  }
+  qty.addEventListener("input",recalc);
+  unit.addEventListener("change",recalc);
+  name.addEventListener("input",recalc);
+  rm.addEventListener("click",()=>{rows=rows.filter(r=>r!==data);wrap.remove();updateEggNote();});
+  data._recalc=recalc;
+  return wrap;
+}
+
+function renderAll(){
+  rowsEl.innerHTML="";
+  rows.forEach(r=>{rowsEl.appendChild(buildRow(r));r._recalc();});
+}
+
+function recalcAll(){
+  const m=multiplier();
+  document.getElementById("mult").textContent="×"+fmtDecimal(m);
+  rows.forEach(r=>r._recalc&&r._recalc());
+}
+
+function updateEggNote(){
+  const m=multiplier();
+  const any=rows.some(r=>{const q=parseQty(r.qty)*m;return r.unit===""&&q>0&&Math.abs(q-Math.round(q))>.08;});
+  const el=document.getElementById("eggNote");
+  if(any){el.classList.remove("hide");el.textContent="Heads-up: some countable items (like eggs) don't divide cleanly. The scaled figure is exact — round to a whole and adjust liquids to taste, or beat an egg and use part of it.";}
+  else el.classList.add("hide");
+}
+
+/* ---------- steppers ---------- */
+function wireStepper(stepId,inputId){
+  const box=document.getElementById(stepId),inp=document.getElementById(inputId);
+  box.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    let n=parseInt(inp.value)||0;n=Math.max(1,n+parseInt(b.dataset.d));inp.value=n;recalcAll();
+  }));
+  inp.addEventListener("input",()=>{inp.value=inp.value.replace(/[^\d]/g,"");recalcAll();});
+}
+wireStepper("fromStep","from");wireStepper("toStep","to");
+
+/* ---------- buttons ---------- */
+document.getElementById("add").addEventListener("click",()=>{
+  const d={qty:"",unit:"",name:""};rows.push(d);rowsEl.appendChild(buildRow(d));d._recalc();
+});
+document.getElementById("togglePaste").addEventListener("click",()=>{
+  document.getElementById("pasteBox").classList.toggle("hide");
+});
+document.getElementById("cancelPaste").addEventListener("click",()=>{
+  document.getElementById("pasteBox").classList.add("hide");
+});
+document.getElementById("doParse").addEventListener("click",()=>{
+  const txt=document.getElementById("pasteArea").value;
+  const parsed=txt.split("\n").map(parseLine).filter(Boolean);
+  if(parsed.length){rows=parsed;renderAll();recalcAll();}
+  document.getElementById("pasteArea").value="";
+  document.getElementById("pasteBox").classList.add("hide");
+});
+
+/* ---------- converter ---------- */
+let cat="volume";
+function fillUnits(){
+  const table=cat==="volume"?VOLUME:WEIGHT;const u=Object.keys(table);
+  const from=document.getElementById("cfrom"),to=document.getElementById("cto");
+  from.innerHTML="";to.innerHTML="";
+  u.forEach(x=>{from.appendChild(new Option(x,x));to.appendChild(new Option(x,x));});
+  from.selectedIndex=Math.min(2,u.length-1);to.selectedIndex=0;
+  convCalc();
+}
+function convCalc(){
+  const table=cat==="volume"?VOLUME:WEIGHT;
+  const n=parseQty(document.getElementById("cval").value);
+  const f=document.getElementById("cfrom").value,t=document.getElementById("cto").value;
+  document.getElementById("cout").textContent=isNaN(n)?"—":fmtDecimal(n*table[f]/table[t]);
+}
+document.getElementById("seg").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#seg button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");cat=b.dataset.cat;fillUnits();
+}));
+["cval","cfrom","cto"].forEach(id=>document.getElementById(id).addEventListener("input",convCalc));
+["cfrom","cto"].forEach(id=>document.getElementById(id).addEventListener("change",convCalc));
+
+/* ---------- init ---------- */
+renderAll();recalcAll();fillUnits();
+</script>
+</body>
+</html>
